@@ -1,0 +1,29 @@
+site_name: VeriLearn-contracts
+site_url: https://verilearn.github.io/VeriLearn-contracts
+repo_url: https://github.com/verilearn/VeriLearn-contracts
+repo_name: verilearn/VeriLearn-contracts
+
+theme:
+  name: material
+  palette:
+    primary: indigo
+    accent: blue
+
+nav:
+  - Home: index.md
+  - Onboarding: ONBOARDING.md
+  - Contracts:
+      - Analytics: contracts/analytics.md
+      - Token: contracts/token.md
+      - Shared: contracts/shared.md
+      - Mobile Optimizer: contracts/mobile-optimizer.md
+      - Progress: contracts/progress.md
+      - Proxy: contracts/proxy.md
+      - Search: contracts/search.md
+      - Student Progress Tracker: contracts/student-progress-tracker.md
+  - Guides:
+      - Security: SECURITY.md
+      - RBAC: RBAC.md
+      - Load Testing: LOAD_TESTING.md
+      - Property Testing: PROPERTY_TESTING.md
+      - Code Style: CODE_STYLE.md

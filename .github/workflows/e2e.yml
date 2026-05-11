@@ -1,0 +1,48 @@
+name: E2E Tests
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  e2e:
+    name: E2E Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install Stellar CLI
+        run: cargo install --locked stellar-cli --version 21.5.0
+
+      - name: Build contracts
+        run: cargo build --release --target wasm32-unknown-unknown --workspace
+
+      - name: Start local network
+        run: stellar network start local &
+
+      - name: Wait for network
+        run: sleep 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "18"
+          cache: npm
+          cache-dependency-path: e2e-tests/package-lock.json
+
+      - name: Install E2E dependencies
+        run: npm ci
+        working-directory: e2e-tests
+
+      - name: Run E2E tests
+        run: npm run test:ci
+        working-directory: e2e-tests
+        env:
+          NETWORK: local
+          SOROBAN_RPC_URL: http://localhost:8000/soroban/rpc

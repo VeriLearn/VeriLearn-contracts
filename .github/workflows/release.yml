@@ -1,0 +1,40 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  release:
+    name: Create Release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Run tests
+        run: cargo test --workspace
+
+      - name: Build release WASM
+        run: cargo build --release --target wasm32-unknown-unknown --workspace
+
+      - name: Generate checksums
+        run: |
+          mkdir -p release-artifacts
+          cp target/wasm32-unknown-unknown/release/*.wasm release-artifacts/
+          cd release-artifacts && sha256sum ./*.wasm > checksums.sha256
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release-artifacts/*.wasm
+            release-artifacts/checksums.sha256
+          generate_release_notes: true
