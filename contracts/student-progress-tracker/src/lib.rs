@@ -29,7 +29,9 @@ pub struct StudentProgressTrackerContract;
 impl StudentProgressTrackerContract {
     pub fn initialize(env: Env, shared_contract: Option<Address>) {
         if let Some(addr) = shared_contract {
-            env.storage().instance().set(&DataKey::SharedContract, &addr);
+            env.storage()
+                .instance()
+                .set(&DataKey::SharedContract, &addr);
         }
     }
 
@@ -38,8 +40,11 @@ impl StudentProgressTrackerContract {
         Self::assert_not_locked(&env);
         assert!(module.score <= 100, "score must be 0-100");
         let mkey = DataKey::Modules(student.clone(), course_id.clone());
-        let mut modules: Map<Symbol, ModuleProgress> =
-            env.storage().persistent().get(&mkey).unwrap_or(Map::new(&env));
+        let mut modules: Map<Symbol, ModuleProgress> = env
+            .storage()
+            .persistent()
+            .get(&mkey)
+            .unwrap_or(Map::new(&env));
         modules.set(module.module_id.clone(), module);
         env.storage().persistent().set(&mkey, &modules);
         env.storage()
@@ -47,8 +52,11 @@ impl StudentProgressTrackerContract {
             .extend_ttl(&mkey, MODULE_TTL_BUMP, MODULE_TTL_BUMP);
 
         let ckey = DataKey::CourseList(student.clone());
-        let mut courses: Vec<Symbol> =
-            env.storage().persistent().get(&ckey).unwrap_or(Vec::new(&env));
+        let mut courses: Vec<Symbol> = env
+            .storage()
+            .persistent()
+            .get(&ckey)
+            .unwrap_or(Vec::new(&env));
         if !courses.contains(&course_id) {
             courses.push_back(course_id.clone());
             env.storage().persistent().set(&ckey, &courses);
@@ -112,7 +120,10 @@ mod test {
     use super::*;
     use soroban_sdk::testutils::Address as _;
 
-    fn setup() -> (soroban_sdk::Env, StudentProgressTrackerContractClient<'static>) {
+    fn setup() -> (
+        soroban_sdk::Env,
+        StudentProgressTrackerContractClient<'static>,
+    ) {
         let env = soroban_sdk::Env::default();
         env.mock_all_auths();
         let id = env.register_contract(None, StudentProgressTrackerContract);
@@ -121,7 +132,12 @@ mod test {
         (env, client)
     }
 
-    fn make_module(env: &soroban_sdk::Env, id: &str, score: u32, completed: bool) -> ModuleProgress {
+    fn make_module(
+        env: &soroban_sdk::Env,
+        id: &str,
+        score: u32,
+        completed: bool,
+    ) -> ModuleProgress {
         ModuleProgress {
             module_id: Symbol::new(env, id),
             score,
@@ -145,7 +161,12 @@ mod test {
         let (env, client) = setup();
         let student = Address::generate(&env);
         let course = Symbol::new(&env, "c1");
-        for (id, score, done) in [("m1", 100, true), ("m2", 60, false), ("m3", 80, true), ("m4", 40, false)] {
+        for (id, score, done) in [
+            ("m1", 100, true),
+            ("m2", 60, false),
+            ("m3", 80, true),
+            ("m4", 40, false),
+        ] {
             client.record_module(&student, &course, &make_module(&env, id, score, done));
         }
         assert_eq!(client.completion_percentage(&student, &course), 50);
@@ -157,7 +178,9 @@ mod test {
         let student = Address::generate(&env);
         let course = Symbol::new(&env, "c1");
         client.record_module(&student, &course, &make_module(&env, "m1", 75, true));
-        let m = client.get_module(&student, &course, &Symbol::new(&env, "m1")).unwrap();
+        let m = client
+            .get_module(&student, &course, &Symbol::new(&env, "m1"))
+            .unwrap();
         assert_eq!(m.score, 75);
         assert!(m.completed);
     }
@@ -167,7 +190,9 @@ mod test {
         let (env, client) = setup();
         let student = Address::generate(&env);
         let course = Symbol::new(&env, "c1");
-        assert!(client.get_module(&student, &course, &Symbol::new(&env, "ghost")).is_none());
+        assert!(client
+            .get_module(&student, &course, &Symbol::new(&env, "ghost"))
+            .is_none());
     }
 
     #[test]
@@ -176,14 +201,20 @@ mod test {
         let student = Address::generate(&env);
         let course = Symbol::new(&env, "c1");
         client.record_module(&student, &course, &make_module(&env, "m1", 50, false));
-        client.record_module(&student, &course, &ModuleProgress {
-            module_id: Symbol::new(&env, "m1"),
-            score: 95,
-            attempts: 2,
-            completed: true,
-            completed_at: 2000,
-        });
-        let m = client.get_module(&student, &course, &Symbol::new(&env, "m1")).unwrap();
+        client.record_module(
+            &student,
+            &course,
+            &ModuleProgress {
+                module_id: Symbol::new(&env, "m1"),
+                score: 95,
+                attempts: 2,
+                completed: true,
+                completed_at: 2000,
+            },
+        );
+        let m = client
+            .get_module(&student, &course, &Symbol::new(&env, "m1"))
+            .unwrap();
         assert_eq!(m.score, 95);
         assert_eq!(m.attempts, 2);
     }
@@ -192,6 +223,9 @@ mod test {
     fn test_no_modules_zero_pct() {
         let (env, client) = setup();
         let student = Address::generate(&env);
-        assert_eq!(client.completion_percentage(&student, &Symbol::new(&env, "empty")), 0);
+        assert_eq!(
+            client.completion_percentage(&student, &Symbol::new(&env, "empty")),
+            0
+        );
     }
 }

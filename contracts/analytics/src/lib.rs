@@ -41,7 +41,9 @@ impl AnalyticsContract {
         admin.require_auth();
         env.storage().instance().set(&DataKey::Admin, &admin);
         if let Some(addr) = shared_contract {
-            env.storage().instance().set(&DataKey::SharedContract, &addr);
+            env.storage()
+                .instance()
+                .set(&DataKey::SharedContract, &addr);
         }
     }
 
@@ -62,20 +64,22 @@ impl AnalyticsContract {
             .extend_ttl(&key, EVENTS_TTL_BUMP, EVENTS_TTL_BUMP);
 
         let stats_key = DataKey::CourseStats(event.course_id.clone());
-        let mut stats: CourseStats = env
-            .storage()
-            .persistent()
-            .get(&stats_key)
-            .unwrap_or(CourseStats { total: 0, completions: 0, rate_pct: 0 });
+        let mut stats: CourseStats =
+            env.storage()
+                .persistent()
+                .get(&stats_key)
+                .unwrap_or(CourseStats {
+                    total: 0,
+                    completions: 0,
+                    rate_pct: 0,
+                });
         stats.total += 1;
         if event.event_type == Symbol::new(&env, "complete") {
             stats.completions += 1;
         }
-        stats.rate_pct = if stats.total > 0 {
-            (stats.completions * 100) / stats.total
-        } else {
-            0
-        };
+        stats.rate_pct = (stats.completions * 100)
+            .checked_div(stats.total)
+            .unwrap_or(0);
         env.storage().persistent().set(&stats_key, &stats);
         env.storage()
             .persistent()
@@ -93,7 +97,11 @@ impl AnalyticsContract {
         env.storage()
             .persistent()
             .get(&DataKey::CourseStats(course_id))
-            .unwrap_or(CourseStats { total: 0, completions: 0, rate_pct: 0 })
+            .unwrap_or(CourseStats {
+                total: 0,
+                completions: 0,
+                rate_pct: 0,
+            })
     }
 
     // ── Internal ──────────────────────────────────────────────────────────────
@@ -101,16 +109,10 @@ impl AnalyticsContract {
     /// Calls `is_locked()` on the shared contract and panics if the lock is set.
     /// No-ops if no shared contract address was registered.
     fn assert_not_locked(env: &Env) {
-        let shared_addr: Option<Address> = env
-            .storage()
-            .instance()
-            .get(&DataKey::SharedContract);
+        let shared_addr: Option<Address> = env.storage().instance().get(&DataKey::SharedContract);
         if let Some(addr) = shared_addr {
-            let locked: bool = env.invoke_contract(
-                &addr,
-                &symbol_short!("is_locked"),
-                soroban_sdk::vec![env],
-            );
+            let locked: bool =
+                env.invoke_contract(&addr, &symbol_short!("is_locked"), soroban_sdk::vec![env]);
             assert!(!locked, "contract is locked");
         }
     }

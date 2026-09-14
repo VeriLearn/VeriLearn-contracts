@@ -50,11 +50,12 @@ Moves `amount` from staked back to liquid balance. Requires auth from `account`.
 
 - Panics if `amount <= 0` or `staked_balance(account) < amount`.
 
-### `reward(to, amount)`
+### `reward(admin, to, amount)`
 
 Admin-only: mints `amount` new tokens to `to`, increasing `total_supply`.
 
-- Requires auth from the stored admin address.
+- Requires auth from `admin`.
+- Panics if `admin` is not the stored admin address.
 - Panics if `amount <= 0`.
 
 ## Lock behaviour

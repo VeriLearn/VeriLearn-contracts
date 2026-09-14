@@ -127,7 +127,7 @@ Manages the VeriLearn incentive token. The admin mints an initial supply on init
 - `stake(account, amount)` — moves tokens from liquid to staked balance
 - `unstake(account, amount)` — moves tokens from staked back to liquid balance
 - `staked_balance(account)` — returns staked amount
-- `reward(to, amount)` — admin-only: mints new tokens to a student
+- `reward(admin, to, amount)` — admin-only: mints new tokens to a student
 - `total_supply()` — returns current total supply
 
 ---

@@ -38,11 +38,7 @@ impl ProxyContract {
         env.storage()
             .instance()
             .set(&DataKey::Implementation, &new_implementation);
-        let version: u32 = env
-            .storage()
-            .instance()
-            .get(&DataKey::Version)
-            .unwrap_or(1);
+        let version: u32 = env.storage().instance().get(&DataKey::Version).unwrap_or(1);
         env.storage()
             .instance()
             .set(&DataKey::Version, &(version + 1));
@@ -70,10 +66,7 @@ impl ProxyContract {
     }
 
     pub fn get_version(env: Env) -> u32 {
-        env.storage()
-            .instance()
-            .get(&DataKey::Version)
-            .unwrap_or(0)
+        env.storage().instance().get(&DataKey::Version).unwrap_or(0)
     }
 }
 

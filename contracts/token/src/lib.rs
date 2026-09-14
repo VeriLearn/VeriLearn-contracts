@@ -35,7 +35,9 @@ impl TokenContract {
             .persistent()
             .extend_ttl(&key, BALANCE_TTL_BUMP, BALANCE_TTL_BUMP);
         if let Some(addr) = shared_contract {
-            env.storage().instance().set(&DataKey::SharedContract, &addr);
+            env.storage()
+                .instance()
+                .set(&DataKey::SharedContract, &addr);
         }
     }
 
@@ -75,9 +77,7 @@ impl TokenContract {
             .persistent()
             .extend_ttl(&from_key, BALANCE_TTL_BUMP, BALANCE_TTL_BUMP);
         let to_bal = Self::balance(env.clone(), to.clone());
-        env.storage()
-            .persistent()
-            .set(&to_key, &(to_bal + amount));
+        env.storage().persistent().set(&to_key, &(to_bal + amount));
         env.storage()
             .persistent()
             .extend_ttl(&to_key, BALANCE_TTL_BUMP, BALANCE_TTL_BUMP);
@@ -92,15 +92,11 @@ impl TokenContract {
         let bal_key = DataKey::Balance(account.clone());
         let stk_key = DataKey::Staked(account.clone());
         let staked = Self::staked_balance(env.clone(), account.clone());
-        env.storage()
-            .persistent()
-            .set(&bal_key, &(bal - amount));
+        env.storage().persistent().set(&bal_key, &(bal - amount));
         env.storage()
             .persistent()
             .extend_ttl(&bal_key, BALANCE_TTL_BUMP, BALANCE_TTL_BUMP);
-        env.storage()
-            .persistent()
-            .set(&stk_key, &(staked + amount));
+        env.storage().persistent().set(&stk_key, &(staked + amount));
         env.storage()
             .persistent()
             .extend_ttl(&stk_key, BALANCE_TTL_BUMP, BALANCE_TTL_BUMP);
@@ -114,24 +110,21 @@ impl TokenContract {
         assert!(staked >= amount, "insufficient staked balance");
         let stk_key = DataKey::Staked(account.clone());
         let bal_key = DataKey::Balance(account.clone());
-        env.storage()
-            .persistent()
-            .set(&stk_key, &(staked - amount));
+        env.storage().persistent().set(&stk_key, &(staked - amount));
         env.storage()
             .persistent()
             .extend_ttl(&stk_key, BALANCE_TTL_BUMP, BALANCE_TTL_BUMP);
         let bal = Self::balance(env.clone(), account.clone());
-        env.storage()
-            .persistent()
-            .set(&bal_key, &(bal + amount));
+        env.storage().persistent().set(&bal_key, &(bal + amount));
         env.storage()
             .persistent()
             .extend_ttl(&bal_key, BALANCE_TTL_BUMP, BALANCE_TTL_BUMP);
     }
 
-    pub fn reward(env: Env, to: Address, amount: i128) {
-        let admin: Address = env.storage().instance().get(&DataKey::Admin).unwrap();
+    pub fn reward(env: Env, admin: Address, to: Address, amount: i128) {
         admin.require_auth();
+        let stored_admin: Address = env.storage().instance().get(&DataKey::Admin).unwrap();
+        assert!(admin == stored_admin, "unauthorized: not admin");
         Self::assert_not_locked(&env);
         assert!(amount > 0, "reward must be positive");
         let bal = Self::balance(env.clone(), to.clone());
@@ -151,16 +144,10 @@ impl TokenContract {
     }
 
     fn assert_not_locked(env: &Env) {
-        let shared_addr: Option<Address> = env
-            .storage()
-            .instance()
-            .get(&DataKey::SharedContract);
+        let shared_addr: Option<Address> = env.storage().instance().get(&DataKey::SharedContract);
         if let Some(addr) = shared_addr {
-            let locked: bool = env.invoke_contract(
-                &addr,
-                &symbol_short!("is_locked"),
-                soroban_sdk::vec![env],
-            );
+            let locked: bool =
+                env.invoke_contract(&addr, &symbol_short!("is_locked"), soroban_sdk::vec![env]);
             assert!(!locked, "contract is locked");
         }
     }
@@ -326,7 +313,10 @@ mod property_tests {
             let original = client.balance(&user);
             for stake_amt in [10i128, 20, 30].iter().copied().filter(|&s| s <= amount) {
                 client.stake(&user, &stake_amt);
-                assert_eq!(client.balance(&user) + client.staked_balance(&user), original);
+                assert_eq!(
+                    client.balance(&user) + client.staked_balance(&user),
+                    original
+                );
                 client.unstake(&user, &stake_amt);
             }
         }

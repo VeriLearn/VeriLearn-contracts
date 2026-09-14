@@ -26,7 +26,9 @@ pub struct ProgressContract;
 impl ProgressContract {
     pub fn initialize(env: Env, shared_contract: Option<Address>) {
         if let Some(addr) = shared_contract {
-            env.storage().instance().set(&DataKey::SharedContract, &addr);
+            env.storage()
+                .instance()
+                .set(&DataKey::SharedContract, &addr);
         }
     }
 
@@ -52,11 +54,8 @@ impl ProgressContract {
         student.require_auth();
         Self::assert_not_locked(&env);
         let key = DataKey::Progress(student.clone(), course_id.clone());
-        let mut progress: CourseProgress = env
-            .storage()
-            .persistent()
-            .get(&key)
-            .expect("not enrolled");
+        let mut progress: CourseProgress =
+            env.storage().persistent().get(&key).expect("not enrolled");
         assert!(
             completed_lessons <= progress.total_lessons,
             "exceeds total lessons"
@@ -85,16 +84,10 @@ impl ProgressContract {
     }
 
     fn assert_not_locked(env: &Env) {
-        let shared_addr: Option<Address> = env
-            .storage()
-            .instance()
-            .get(&DataKey::SharedContract);
+        let shared_addr: Option<Address> = env.storage().instance().get(&DataKey::SharedContract);
         if let Some(addr) = shared_addr {
-            let locked: bool = env.invoke_contract(
-                &addr,
-                &symbol_short!("is_locked"),
-                soroban_sdk::vec![env],
-            );
+            let locked: bool =
+                env.invoke_contract(&addr, &symbol_short!("is_locked"), soroban_sdk::vec![env]);
             assert!(!locked, "contract is locked");
         }
     }

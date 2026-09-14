@@ -1,5 +1,7 @@
 #![no_std]
-use soroban_sdk::{contract, contractimpl, contracttype, symbol_short, Address, Bytes, Env, Symbol};
+use soroban_sdk::{
+    contract, contractimpl, contracttype, symbol_short, Address, Bytes, Env, Symbol,
+};
 
 const CACHE_TTL_BUMP: u32 = 518400; // ~30 days
 
@@ -31,7 +33,9 @@ impl MobileOptimizerContract {
         env.storage().instance().set(&DataKey::Admin, &admin);
         env.storage().instance().set(&DataKey::GasLimit, &gas_limit);
         if let Some(addr) = shared_contract {
-            env.storage().instance().set(&DataKey::SharedContract, &addr);
+            env.storage()
+                .instance()
+                .set(&DataKey::SharedContract, &addr);
         }
     }
 
@@ -46,9 +50,7 @@ impl MobileOptimizerContract {
     }
 
     pub fn get_cached(env: Env, content_id: Symbol) -> Option<CachedContent> {
-        env.storage()
-            .persistent()
-            .get(&DataKey::Cache(content_id))
+        env.storage().persistent().get(&DataKey::Cache(content_id))
     }
 
     pub fn invalidate_cache(env: Env, admin: Address, content_id: Symbol) {
@@ -82,7 +84,11 @@ mod test {
     use super::*;
     use soroban_sdk::testutils::Address as _;
 
-    fn setup() -> (soroban_sdk::Env, Address, MobileOptimizerContractClient<'static>) {
+    fn setup() -> (
+        soroban_sdk::Env,
+        Address,
+        MobileOptimizerContractClient<'static>,
+    ) {
         let env = soroban_sdk::Env::default();
         env.mock_all_auths();
         let id = env.register_contract(None, MobileOptimizerContract);
@@ -132,12 +138,15 @@ mod test {
     fn test_cache_overwrite() {
         let (env, admin, client) = setup();
         client.cache_content(&admin, &make_content(&env, "lesson3", false));
-        client.cache_content(&admin, &CachedContent {
-            content_id: Symbol::new(&env, "lesson3"),
-            data_hash: Bytes::from_slice(&env, &[9, 9, 9]),
-            compressed: true,
-            cached_at: 9999,
-        });
+        client.cache_content(
+            &admin,
+            &CachedContent {
+                content_id: Symbol::new(&env, "lesson3"),
+                data_hash: Bytes::from_slice(&env, &[9, 9, 9]),
+                compressed: true,
+                cached_at: 9999,
+            },
+        );
         let cached = client.get_cached(&Symbol::new(&env, "lesson3")).unwrap();
         assert_eq!(cached.cached_at, 9999);
     }

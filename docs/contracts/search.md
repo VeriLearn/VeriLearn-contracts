@@ -24,9 +24,13 @@ pub struct SearchResult {
 
 ## Functions
 
+### `initialize(admin, shared_contract)`
+
+Sets the stored admin address. Requires auth from `admin`. `shared_contract` is optional and enables lock checking when set.
+
 ### `index_content(admin, content_id, title)`
 
-Stores a `SearchResult` for `content_id`. Requires auth from `admin`.
+Stores a `SearchResult` for `content_id`. Requires auth from `admin` and panics if `admin` is not the stored admin address.
 
 ### `search(query) -> Option<SearchResult>`
 

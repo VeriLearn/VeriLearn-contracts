@@ -16,6 +16,7 @@ pub enum DataKey {
     SavedSearch(Address, Symbol),
     Index(Symbol),
     SearchCount(Address),
+    Admin,
     SharedContract,
 }
 
@@ -24,15 +25,25 @@ pub struct SearchContract;
 
 #[contractimpl]
 impl SearchContract {
-    pub fn initialize(env: Env, shared_contract: Option<Address>) {
+    pub fn initialize(env: Env, admin: Address, shared_contract: Option<Address>) {
+        admin.require_auth();
+        env.storage().instance().set(&DataKey::Admin, &admin);
         if let Some(addr) = shared_contract {
-            env.storage().instance().set(&DataKey::SharedContract, &addr);
+            env.storage()
+                .instance()
+                .set(&DataKey::SharedContract, &addr);
         }
     }
 
     pub fn index_content(env: Env, admin: Address, content_id: Symbol, title: Symbol) {
         admin.require_auth();
-        let result = SearchResult { id: content_id.clone(), title, relevance: 100 };
+        let stored_admin: Address = env.storage().instance().get(&DataKey::Admin).unwrap();
+        assert!(admin == stored_admin, "unauthorized: not admin");
+        let result = SearchResult {
+            id: content_id.clone(),
+            title,
+            relevance: 100,
+        };
         let key = DataKey::Index(content_id);
         env.storage().persistent().set(&key, &result);
         env.storage()
@@ -93,18 +104,34 @@ mod test {
         env.mock_all_auths();
         let id = env.register_contract(None, SearchContract);
         let client = SearchContractClient::new(&env, &id);
-        client.initialize(&None);
         let admin = Address::generate(&env);
+        client.initialize(&admin, &None);
         (env, admin, client)
     }
 
     #[test]
     fn test_index_and_search() {
         let (env, admin, client) = setup();
-        client.index_content(&admin, &Symbol::new(&env, "course1"), &Symbol::new(&env, "Rust101"));
+        client.index_content(
+            &admin,
+            &Symbol::new(&env, "course1"),
+            &Symbol::new(&env, "Rust101"),
+        );
         let result = client.search(&Symbol::new(&env, "course1"));
         assert!(result.is_some());
         assert_eq!(result.unwrap().relevance, 100);
+    }
+
+    #[test]
+    #[should_panic(expected = "unauthorized: not admin")]
+    fn test_index_content_rejects_non_admin() {
+        let (env, _admin, client) = setup();
+        let stranger = Address::generate(&env);
+        client.index_content(
+            &stranger,
+            &Symbol::new(&env, "course1"),
+            &Symbol::new(&env, "Rust101"),
+        );
     }
 
     #[test]
@@ -117,9 +144,15 @@ mod test {
     fn test_save_and_get_saved_search() {
         let (env, _admin, client) = setup();
         let user = Address::generate(&env);
-        client.save_search(&user, &Symbol::new(&env, "s1"), &Symbol::new(&env, "blockchain"));
+        client.save_search(
+            &user,
+            &Symbol::new(&env, "s1"),
+            &Symbol::new(&env, "blockchain"),
+        );
         assert_eq!(
-            client.get_saved_search(&user, &Symbol::new(&env, "s1")).unwrap(),
+            client
+                .get_saved_search(&user, &Symbol::new(&env, "s1"))
+                .unwrap(),
             Symbol::new(&env, "blockchain")
         );
     }

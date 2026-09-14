@@ -30,9 +30,7 @@ impl SharedContract {
     pub fn grant_role(env: Env, admin: Address, account: Address, role: Role) {
         admin.require_auth();
         Self::require_role(env.clone(), admin, Role::Admin);
-        env.storage()
-            .instance()
-            .set(&DataKey::Role(account), &role);
+        env.storage().instance().set(&DataKey::Role(account), &role);
     }
 
     pub fn has_role(env: Env, account: Address, role: Role) -> bool {
@@ -52,9 +50,9 @@ impl SharedContract {
         );
     }
 
-    /// Returns `true` if `value` is not the void/empty symbol.
-    pub fn validate_not_empty(_env: Env, value: Symbol) -> bool {
-        !value.is_void()
+    /// Returns `true` if `value` is not the empty symbol.
+    pub fn validate_not_empty(env: Env, value: Symbol) -> bool {
+        value != Symbol::new(&env, "")
     }
 
     pub fn set_locked(env: Env, admin: Address, locked: bool) {
@@ -112,13 +110,13 @@ mod test {
 
     #[test]
     fn test_admin_has_admin_role() {
-        let (env, admin, client) = setup();
+        let (_env, admin, client) = setup();
         assert!(client.has_role(&admin, &Role::Admin));
     }
 
     #[test]
     fn test_lock_and_unlock() {
-        let (env, admin, client) = setup();
+        let (_env, admin, client) = setup();
         assert!(!client.is_locked());
         client.set_locked(&admin, &true);
         assert!(client.is_locked());
@@ -136,7 +134,7 @@ mod test {
     #[test]
     #[should_panic(expected = "contract is locked")]
     fn test_check_not_locked_panics_when_locked() {
-        let (env, admin, client) = setup();
+        let (_env, admin, client) = setup();
         client.set_locked(&admin, &true);
         client.check_not_locked();
     }
