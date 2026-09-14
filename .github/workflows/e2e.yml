@@ -27,10 +27,21 @@ jobs:
         run: cargo build --release --target wasm32-unknown-unknown --workspace
 
       - name: Start local network
-        run: stellar network start local &
+        run: stellar container start local
 
       - name: Wait for network
-        run: sleep 10
+        run: |
+          for i in $(seq 1 30); do
+            if curl -sf -X POST http://localhost:8000/soroban/rpc \
+              -H 'Content-Type: application/json' \
+              -d '{"jsonrpc":"2.0","id":1,"method":"getHealth"}' | grep -q '"status":"healthy"'; then
+              echo "Network is healthy"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Network did not become healthy in time" >&2
+          exit 1
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
