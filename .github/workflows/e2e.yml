@@ -18,7 +18,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
 
       - name: Install Stellar CLI
-        run: cargo install --locked stellar-cli --version 21.5.0
+        run: cargo install stellar-cli --version 21.5.0
 
       - name: Build contracts
         run: cargo build --release --target wasm32-unknown-unknown --workspace
