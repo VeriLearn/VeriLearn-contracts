@@ -28,4 +28,4 @@ SharedContract::require_role(env, address, Role::Admin);
 
 ## Pattern in Contracts
 
-Every privileged function calls `address.require_auth()` first, then optionally checks a role via the shared contract.
+Every privileged function across the contract suite calls `address.require_auth()` first. Outside of `shared` itself, no other contract currently calls into `shared`'s role checks for admin gating — `token`, `proxy`, `mobile-optimizer`, and `search` each store their own admin address at `initialize` time and compare the caller against it directly. Contracts that accept an optional `shared_contract` address use it only to check the global pause flag (`is_locked`), not for role checks.

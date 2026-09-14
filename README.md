@@ -65,7 +65,7 @@ token contract  ──► admin issues reward tokens to the student
 
 ### Authentication model
 
-Every state-changing function requires the caller to sign the transaction (`address.require_auth()`). Privileged operations (granting roles, issuing rewards, upgrading contracts) additionally check that the caller holds the `Admin` role via the `shared` contract. This means no function can be called on behalf of another address without an explicit on-chain signature.
+Every state-changing function requires the caller to sign the transaction (`address.require_auth()`). This means no function can be called on behalf of another address without an explicit on-chain signature — but a signature alone only proves *who* is calling, not that they're *allowed* to. Privileged operations (issuing rewards, upgrading contracts, indexing content, invalidating cache) additionally compare the caller against an admin address stored on that same contract at `initialize` time (`token`, `proxy`, `mobile-optimizer`, `search`). The `shared` contract's own `grant_role`/`has_role`/`require_role` provide a separate, more granular RBAC scheme (`Admin`/`Instructor`/`Student`) that other contracts can call into for the global pause flag (`is_locked`) but do not currently use for admin checks.
 
 ### Storage model
 
@@ -187,7 +187,8 @@ Implements the upgradeable contract pattern. Stores the address of the current i
 Provides on-chain content indexing and search. Admins index content by ID and title. Any caller can search by content ID to retrieve a `SearchResult` (id, title, relevance score). Users can save named searches and retrieve them later. A per-user search count is maintained for analytics.
 
 **Key functions:**
-- `index_content(admin, content_id, title)` — admin indexes a piece of content
+- `initialize(admin, shared_contract)` — sets the stored admin address; `shared_contract` is optional (pass `None` to disable lock checking)
+- `index_content(admin, content_id, title)` — admin-only: verifies `admin` against the stored admin address before indexing content
 - `search(query)` — returns a `SearchResult` if the content ID is indexed
 - `save_search(user, name, query)` — saves a named search query for a user
 - `get_saved_search(user, name)` — retrieves a previously saved query
@@ -213,8 +214,7 @@ Supports offline-first mobile clients by caching content metadata on-chain. Each
 | Tool | Version | Notes |
 |---|---|---|
 | Rust | v1.75+ | With `wasm32-unknown-unknown` target |
-| Soroban CLI | v21.5.0 | Installed by `setup.sh` |
-| Stellar CLI | v21.5.0 | Installed by `setup.sh` |
+| Stellar CLI | v26.1.0 | Installed by `setup.sh` (includes the Soroban CLI) |
 | Docker | any | Optional — for local testnet |
 | Node.js | v18+ | Required for E2E tests only |
 

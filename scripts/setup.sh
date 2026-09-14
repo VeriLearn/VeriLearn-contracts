@@ -2,7 +2,7 @@
 # setup.sh — Install all prerequisites for VeriLearn-contracts development
 set -euo pipefail
 
-STELLAR_CLI_VERSION="21.5.0"
+STELLAR_CLI_VERSION="26.1.0"
 
 echo "==> VeriLearn-contracts: Setup"
 echo ""
